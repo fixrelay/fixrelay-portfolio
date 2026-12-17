@@ -1,8 +1,8 @@
-# FixRelay
+# JisrFlow
 
-**Broken automation? We fix it, finish it, and hand it back running.**
+**Broken automation? We bridge it back to flow.**
 
-FixRelay is an automation rescue practice by Ka, working AI-assisted with personal responsibility for review, testing, and delivery. We specialize in diagnosing, repairing, and completing n8n / Make / Zapier workflows, WhatsApp booking and reminder systems, and CRM lead sync — with duplicate protection, failure alerts instead of silent drops, and a written runbook for every fix.
+JisrFlow is an automation rescue and systems practice, working AI-assisted with personal responsibility for review, testing, and delivery. We specialize in diagnosing, repairing, and completing n8n / Make / Zapier workflows, WhatsApp booking and reminder systems, and CRM lead sync — with duplicate protection, failure alerts instead of silent drops, and a written runbook for every fix.
 
 ## Services
 
@@ -24,4 +24,4 @@ Each demo ships the broken workflow, the fixed workflow (importable into n8n), t
 - Least-privilege collaborator access only; never master passwords.
 - Backup before any change; test environment first; access revoked at handover.
 - Fixed scope and acceptance test agreed in writing before work starts.
-- AI assistance is disclosed; Ka is accountable for every delivery.
+- AI assistance is disclosed; a named human is accountable for every delivery.
