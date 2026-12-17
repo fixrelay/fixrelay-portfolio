@@ -1,0 +1,135 @@
+{
+  "name": "DEMO (fixed) Lead -> CRM upsert with retry + dead-letter",
+  "nodes": [
+    {
+      "id": "d1",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-demo",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "d2",
+      "name": "Validate + Map + Dedupe Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// See logic.js in this repo for the tested version of this logic.\nconst b = $input.first().json.body ?? $input.first().json;\nconst email = String(b.email||'').trim().toLowerCase();\nif (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) throw new Error('Invalid email: '+b.email);\nreturn [{ json: { email, name: String(b.name||'').trim(), source: b.source||'unknown',\n  dedupeKey: 'lead:'+email } }];"
+      }
+    },
+    {
+      "id": "d3",
+      "name": "CRM Upsert (retry x3)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "https://YOUR-CRM.example/contacts/upsert",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({email:$json.email,name:$json.name,source:$json.source,externalId:$json.dedupeKey}) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d4",
+      "name": "Respond: Synced",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ok:true,key:$json.dedupeKey}) }}"
+      }
+    },
+    {
+      "id": "d5",
+      "name": "Dead-Letter + Alert Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-ALERT.example/dead-letter",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({source:'crm-lead-sync',error:$json.error?.message,payload:$json}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate + Map + Dedupe Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate + Map + Dedupe Key": {
+      "main": [
+        [
+          {
+            "node": "CRM Upsert (retry x3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Upsert (retry x3)": {
+      "main": [
+        [
+          {
+            "node": "Respond: Synced",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dead-Letter + Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh"
+  },
+  "meta": {
+    "demo": true,
+    "note": "Portfolio demo. No client data. Replace placeholder URLs/credentials before use."
+  }
+}

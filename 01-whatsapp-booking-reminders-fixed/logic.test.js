@@ -1,0 +1,11 @@
+const assert = require('node:assert');
+const { normalizeSaudiMobile, planReminders } = require('./logic');
+assert.equal(normalizeSaudiMobile('+966 55 123 4567'), '966551234567');
+assert.equal(normalizeSaudiMobile('0551234567'), '966551234567');
+assert.throws(() => normalizeSaudiMobile('12345'), /Invalid Saudi mobile/);
+const a = planReminders({ clinicId: 'c1', phone: '0551234567', startsAt: '2026-12-20T10:00:00+03:00' });
+const b = planReminders({ clinicId: 'c1', phone: '+966551234567', startsAt: '2026-12-20T07:00:00Z' });
+assert.equal(a.idempotencyKey, b.idempotencyKey, 'retry of same booking must dedupe');
+assert.equal(a.reminder24hAt, '2026-12-19T07:00:00.000Z');
+assert.equal(a.reminder2hAt, '2026-12-20T05:00:00.000Z');
+console.log('demo1 logic tests passed');

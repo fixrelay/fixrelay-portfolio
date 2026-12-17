@@ -1,0 +1,27 @@
+# FixRelay
+
+**Broken automation? We fix it, finish it, and hand it back running.**
+
+FixRelay is an automation rescue practice by Ka, working AI-assisted with personal responsibility for review, testing, and delivery. We specialize in diagnosing, repairing, and completing n8n / Make / Zapier workflows, WhatsApp booking and reminder systems, and CRM lead sync — with duplicate protection, failure alerts instead of silent drops, and a written runbook for every fix.
+
+## Services
+
+- **Audit** — root-cause report and fixed-price repair plan for a broken workflow.
+- **Fix** — one workflow, one fault: repaired, hardened with error handling and alerts, tested against failing executions.
+- **Finish** — complete a partially built automation to a written acceptance checklist.
+- **Takeover** — inventory, documentation, hardening, and monthly monitoring of inherited automations.
+
+## Proof of work (demos, no client data)
+
+Each demo ships the broken workflow, the fixed workflow (importable into n8n), the logic, and passing tests:
+
+1. `01-whatsapp-booking-reminders-fixed` — deduplication, timezone-correct 24h/2h reminders, failure alerts.
+2. `02-crm-lead-sync-retry-deadletter` — validation, idempotent upsert, exponential-backoff retries, dead-letter queue.
+3. `03-arabic-whatsapp-faq-human-handoff` — Arabic normalization, approved answers only, unknown questions routed to a human instead of guessed.
+
+## Working rules
+
+- Least-privilege collaborator access only; never master passwords.
+- Backup before any change; test environment first; access revoked at handover.
+- Fixed scope and acceptance test agreed in writing before work starts.
+- AI assistance is disclosed; Ka is accountable for every delivery.

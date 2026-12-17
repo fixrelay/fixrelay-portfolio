@@ -1,0 +1,7 @@
+{
+  "clinicId": "demo-clinic",
+  "patientName": "Demo Patient",
+  "phone": "0551234567",
+  "service": "Dental cleaning",
+  "startsAt": "2026-12-20T10:00:00+03:00"
+}

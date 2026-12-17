@@ -1,0 +1,57 @@
+{
+  "name": "DEMO (broken) Lead -> CRM, fire-and-forget",
+  "nodes": [
+    {
+      "id": "c1",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-demo-broken"
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Create CRM Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-CRM.example/contacts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({email:$json.email,name:$json.name}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create CRM Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh"
+  },
+  "meta": {
+    "demo": true,
+    "note": "Portfolio demo. No client data. Replace placeholder URLs/credentials before use."
+  }
+}

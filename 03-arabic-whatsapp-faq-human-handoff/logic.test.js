@@ -1,0 +1,10 @@
+const assert = require('node:assert');
+const { normalizeArabic, routeMessage } = require('./logic');
+assert.equal(normalizeArabic('السَّعْر'), 'السعر');
+assert.equal(routeMessage('بكم سعر التنظيف؟').intent, 'price');
+assert.equal(routeMessage('أبغى أحجز موعد بكرة').intent, 'booking');
+assert.equal(routeMessage('وين موقعكم؟').intent, 'location');
+assert.equal(routeMessage('أبغى أتكلم مع موظف').action, 'handoff');
+assert.equal(routeMessage('هل تقبلون تأمين بوبا؟').action, 'handoff', 'unknown must go to a human');
+assert.ok(routeMessage('كم التكلفة').answer.length > 0);
+console.log('demo3 logic tests passed');

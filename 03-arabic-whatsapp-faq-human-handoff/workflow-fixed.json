@@ -1,0 +1,171 @@
+{
+  "name": "DEMO (fixed) Arabic WhatsApp FAQ + human handoff",
+  "nodes": [
+    {
+      "id": "f1",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "faq-demo",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "f2",
+      "name": "Normalize Arabic + Match Intent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// See logic.js in this repo for the tested version of this logic.\nconst b = $input.first().json.body ?? $input.first().json;\nconst norm = s => String(s||'').replace(/[\\u064B-\\u0652\\u0640]/g,'')\n  .replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();\nconst text = norm(b.text);\nconst tokens = text.split(/[^\\u0600-\\u06FF0-9]+/).filter(Boolean);\n// Short keys (كم) match whole words only, so موقعكم does not trigger price.\nconst matches = k => { const key = norm(k); return key.includes(' ')\n  ? text.includes(key)\n  : tokens.some(tok => tok === key || (key.length >= 3 && tok.includes(key))); };\nconst intents = [\n  ['human', ['موظف','انسان','اتكلم مع','خدمة العملاء']],\n  ['price', ['سعر','كم','تكلفة','بكم']],\n  ['booking', ['حجز','موعد','احجز']],\n  ['location', ['موقع','عنوان','وين','فين']],\n];\nconst hit = intents.find(([,keys]) => keys.some(matches));\nreturn [{ json: { from: b.from, text: b.text, intent: hit ? hit[0] : 'unknown' } }];"
+      }
+    },
+    {
+      "id": "f3",
+      "name": "Known Intent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.intent }}",
+              "operation": "notEqual",
+              "value2": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4",
+      "name": "Send Approved Answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/PHONE_NUMBER_ID/messages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({messaging_product:'whatsapp',to:$json.from,type:'text',text:{body:$json.answer}}) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "f5",
+      "name": "Human Handoff Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-HELPDESK.example/tickets",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({channel:'whatsapp',from:$json.from,message:$json.text,reason:$json.intent}) }}"
+      }
+    },
+    {
+      "id": "f6",
+      "name": "Dead-Letter + Alert Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-ALERT.example/dead-letter",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({source:'arabic-faq',error:$json.error?.message,payload:$json}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Arabic + Match Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Arabic + Match Intent": {
+      "main": [
+        [
+          {
+            "node": "Known Intent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Known Intent?": {
+      "main": [
+        [
+          {
+            "node": "Send Approved Answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human Handoff Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approved Answer": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Dead-Letter + Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh"
+  },
+  "meta": {
+    "demo": true,
+    "note": "Portfolio demo. No client data. Replace placeholder URLs/credentials before use."
+  }
+}

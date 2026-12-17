@@ -1,0 +1,53 @@
+{
+  "name": "DEMO (broken) Arabic FAQ exact-match only",
+  "nodes": [
+    {
+      "id": "e1",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "faq-demo-broken"
+      }
+    },
+    {
+      "id": "e2",
+      "name": "Exact Match Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "mode": "rules"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Exact Match Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh"
+  },
+  "meta": {
+    "demo": true,
+    "note": "Portfolio demo. No client data. Replace placeholder URLs/credentials before use."
+  }
+}

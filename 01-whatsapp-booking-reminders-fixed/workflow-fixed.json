@@ -1,0 +1,187 @@
+{
+  "name": "DEMO (fixed) WhatsApp booking reminders - dedupe + timezone + dead-letter",
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "Booking Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "booking-demo",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Validate + Normalize + Idempotency Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// See logic.js in this repo for the tested version of this logic.\nconst b = $input.first().json.body ?? $input.first().json;\nconst phone = String(b.phone||'').replace(/[^0-9]/g,'').replace(/^00/,'');\nif (!/^9665\\d{8}$/.test(phone)) throw new Error('Invalid Saudi mobile: '+b.phone);\nconst start = new Date(b.startsAt);\nif (isNaN(start)) throw new Error('Invalid startsAt: '+b.startsAt);\nconst key = [b.clinicId, phone, start.toISOString()].join(':');\nreturn [{ json: { ...b, phone, startsAtUtc: start.toISOString(), idempotencyKey: key,\n  reminder24hAt: new Date(start-24*3600e3).toISOString(),\n  reminder2hAt: new Date(start-2*3600e3).toISOString() } }];"
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Already Processed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.alreadyProcessed }}",
+              "value2": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b4",
+      "name": "Respond: Duplicate Ignored",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ok:true,duplicate:true,key:$json.idempotencyKey}) }}"
+      }
+    },
+    {
+      "id": "b5",
+      "name": "Schedule Reminder Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-QUEUE.example/jobs",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({key:$json.idempotencyKey,phone:$json.phone,at:[$json.reminder24hAt,$json.reminder2hAt]}) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b6",
+      "name": "Respond: Scheduled",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ok:true,key:$json.idempotencyKey}) }}"
+      }
+    },
+    {
+      "id": "b7",
+      "name": "Dead-Letter + Alert Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-ALERT.example/dead-letter",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({source:'booking-reminders',error:$json.error?.message,payload:$json}) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate + Normalize + Idempotency Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate + Normalize + Idempotency Key": {
+      "main": [
+        [
+          {
+            "node": "Already Processed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Processed?": {
+      "main": [
+        [
+          {
+            "node": "Respond: Duplicate Ignored",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Schedule Reminder Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Reminder Jobs": {
+      "main": [
+        [
+          {
+            "node": "Respond: Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dead-Letter + Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Riyadh"
+  },
+  "meta": {
+    "demo": true,
+    "note": "Portfolio demo. No client data. Replace placeholder URLs/credentials before use."
+  }
+}
